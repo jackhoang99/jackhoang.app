@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { animate, AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { projects } from './projects'
 import type { Project } from './projects'
 
@@ -12,6 +12,9 @@ const from = [
   { x: 120, y: 80, rotate: -4 },
   { x: 0, y: -130, rotate: 2 },
 ]
+// Phones get smaller copies of the artwork: quicker to decode, and a third of the memory.
+const art = matchMedia('(max-width: 640px)').matches ? './art/m' : './art'
+const stacked = () => matchMedia('(max-width: 980px)').matches
 const landed = { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
 
 // Seconds before the first ink lands, between one ink and the next, for an ink to settle,
@@ -29,6 +32,8 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
   const [shot, setShot] = useState(0)
   const [up, setUp] = useState<string[]>([])
   const touched = useRef(false)
+  // On small screens the panel glides into place first, then the inks land.
+  const [start] = useState(() => START + (focus && stacked() ? 0.2 : 0))
   const title = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -36,9 +41,9 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
   }, [focus])
   useEffect(() => {
     if (!go || still) return
-    const id = setTimeout(() => !touched.current && setReal(true), (START + (j.inks.length - 1) * STEP + SETTLE + REST) * 1000)
+    const id = setTimeout(() => !touched.current && setReal(true), (start + (j.inks.length - 1) * STEP + SETTLE + REST) * 1000)
     return () => clearTimeout(id)
-  }, [go, still, j.inks.length])
+  }, [go, still, start, j.inks.length])
 
   const turn = (toApp: boolean) => {
     touched.current = true
@@ -69,17 +74,17 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
             <div className="sheet front" role="img" aria-label={j.print.alt} aria-hidden={real}>
               <div className="inks">
                 {/* faint key lines, so the subject reads before the blocks land */}
-                <img className="ghost" src={`./art/${j.id}-black.webp`} alt="" draggable={false} />
+                <img className="ghost" src={`${art}/${j.id}-black.webp`} alt="" draggable={false} />
                 {j.inks.map((k, i) => (
                   <motion.div
                     className="block"
                     key={k.id}
                     initial={still ? false : { ...from[i % from.length], scale: 1.14, opacity: 0 }}
                     animate={go || still ? landed : undefined}
-                    transition={{ type: 'spring', stiffness: 80, damping: 15, delay: START + i * STEP, opacity: { duration: 0.25, delay: START + i * STEP } }}
+                    transition={{ type: 'spring', stiffness: 80, damping: 15, delay: start + i * STEP, opacity: { duration: 0.25, delay: start + i * STEP } }}
                   >
                     <motion.img
-                      src={`./art/${j.id}-${k.id}.webp`}
+                      src={`${art}/${j.id}-${k.id}.webp`}
                       alt=""
                       draggable={false}
                       initial={false}
@@ -95,7 +100,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
                 {j.shots.map((s, i) => (
                   <motion.img
                     key={s}
-                    src={`./art/r-${j.id}-${i + 1}.webp`}
+                    src={`${art}/r-${j.id}-${i + 1}.webp`}
                     alt={i === shot ? `Screenshot of ${j.title}: ${s}` : ''}
                     draggable={false}
                     initial={false}
@@ -126,7 +131,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
                 aria-pressed={shot === n}
                 onClick={() => setShot(n)}
               >
-                <img src={`./art/r-${j.id}-${n + 1}.webp`} alt="" draggable={false} />
+                <img src={`${art}/r-${j.id}-${n + 1}.webp`} alt="" draggable={false} />
               </button>
             ))}
           </div>
@@ -163,57 +168,77 @@ export function Wall() {
   const [chosen, setChosen] = useState(false)
   const still = useReducedMotion()
   // Where everything was on screen when a panel was tapped, so it can glide from there.
-  const before = useRef<{ heights: number[]; top: number } | null>(null)
-  const stop = useRef<() => void>(undefined)
+  const before = useRef<number[] | null>(null)
+  const glides = useRef<Animation[]>([])
+
+  // The page from top to bottom, as the blocks that have to move when a panel opens.
+  const blocks = () => {
+    const wall = ref.current!
+    return {
+      panels: [...wall.children] as HTMLElement[],
+      above: [document.querySelector<HTMLElement>('.hero')!, wall.previousElementSibling as HTMLElement],
+      below: [document.querySelector<HTMLElement>('.about')!, document.querySelector<HTMLElement>('footer')!],
+    }
+  }
+  const tops = () => {
+    const { above, panels, below } = blocks()
+    return [...above, ...panels, ...below].map((b) => b.getBoundingClientRect().top)
+  }
 
   const pick = (i: number) => {
-    const panels = [...ref.current!.children] as HTMLElement[]
-    before.current = { heights: panels.map((p) => p.offsetHeight), top: panels[i].getBoundingClientRect().top }
+    before.current = tops()
     setOpen(i)
     setChosen(true)
   }
 
-  // Stacked on small screens, the old panel folds shut while the new one unfolds and glides to the top.
+  // Stacked on small screens, opening a panel moves everything below it. Phones stutter if heights
+  // or the scroll position change on every frame, so the new layout and scroll are set once, and
+  // the blocks then glide there from where they were using transforms alone.
   useLayoutEffect(() => {
     const was = before.current
     before.current = null
-    if (!was || !matchMedia('(max-width: 980px)').matches) return
-    stop.current?.()
-    const panels = [...ref.current!.children] as HTMLElement[]
-    const heights = panels.map((p, i) => p.querySelector<HTMLElement>(i === open ? '.open' : '.strip')!.offsetHeight)
-    let follow = true
-    const letGo = () => void (follow = false)
-    const step = (t: number) => {
-      panels.forEach((p, i) => (p.style.height = `${was.heights[i] + (heights[i] - was.heights[i]) * t}px`))
-      // Keeps the tapped panel moving in a straight line, whatever folds above it.
-      if (follow) scrollBy({ top: panels[open].getBoundingClientRect().top - was.top * (1 - t), behavior: 'instant' })
-    }
-    const done = () => {
-      panels.forEach((p) => (p.style.height = ''))
-      removeEventListener('touchstart', letGo)
-      removeEventListener('wheel', letGo)
-    }
-    // Touching the page takes the scroll back.
-    addEventListener('touchstart', letGo, { passive: true })
-    addEventListener('wheel', letGo, { passive: true })
-    step(0)
-    const run = animate(0, 1, { duration: still ? 0 : 0.65, ease: [0.3, 0.9, 0.25, 1], onUpdate: step, onComplete: done })
-    stop.current = () => {
-      run.stop()
-      done()
-    }
+    if (!was || !stacked()) return
+    const { above, panels, below } = blocks()
+    const all = [...above, ...panels, ...below]
+    glides.current.forEach((g) => g.cancel())
+    scrollBy({ top: panels[open].getBoundingClientRect().top, behavior: 'instant' })
+    if (still) return
+    const now = tops()
+    panels.forEach((p, i) => {
+      const at = above.length + i
+      p.classList.add('gliding')
+      p.style.setProperty('--was', `${was[at + 1] - was[at]}px`)
+    })
+    glides.current = all.map((b, i) =>
+      b.animate([{ transform: `translateY(${was[i] - now[i]}px)` }, { transform: 'translateY(0)' }], {
+        duration: 620,
+        easing: 'cubic-bezier(.3, .9, .25, 1)',
+      }),
+    )
+    const mine = glides.current
+    Promise.all(mine.map((g) => g.finished)).then(
+      () => panels.forEach((p) => p.classList.remove('gliding')),
+      () => {}, // another panel was tapped, and that glide tidies up
+    )
   }, [open, still])
-  useEffect(() => () => stop.current?.(), [])
 
-  // Fetch the other prints early, so a panel never opens onto empty paper.
+  // Fetch the other prints early, one at a time, so a panel never opens onto empty paper.
   useEffect(() => {
     if (!go) return
-    const id = setTimeout(() => {
+    let on = true
+    const id = setTimeout(async () => {
       for (const j of projects)
-        for (const src of [...j.inks.map((k) => `${j.id}-${k.id}`), ...j.shots.map((_, n) => `r-${j.id}-${n + 1}`)])
-          new Image().src = `./art/${src}.webp`
+        for (const src of [...j.inks.map((k) => `${j.id}-${k.id}`), ...j.shots.map((_, n) => `r-${j.id}-${n + 1}`)]) {
+          if (!on) return
+          const img = new Image()
+          img.src = `${art}/${src}.webp`
+          await img.decode().catch(() => {})
+        }
     }, 1200)
-    return () => clearTimeout(id)
+    return () => {
+      on = false
+      clearTimeout(id)
+    }
   }, [go])
 
   return (
@@ -225,7 +250,7 @@ export function Wall() {
           className={`panel${i === open ? ' on' : ''}`}
           style={{ '--g': j.ground, '--i': j.ink, '--r': j.print.ratio, '--sr': j.shotRatio ?? 1.6 } as CSSProperties}
         >
-          <AnimatePresence initial={false}>
+          <AnimatePresence>
             {i === open ? (
               <Open key="open" project={j} go={go} focus={chosen} />
             ) : (

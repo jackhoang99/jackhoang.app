@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { AnimatePresence, motion, MotionConfig, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { Intro } from './Intro'
 import { Parade } from './Parade'
 import { Wall } from './Work'
@@ -124,8 +124,10 @@ const credits = [
 ]
 
 function Footer() {
+  const ref = useRef<HTMLElement>(null)
+  const seen = useInView(ref)
   return (
-    <footer id="contact">
+    <footer id="contact" ref={ref}>
       <div className="bye">
         <h2 lang="vi">Cảm ơn!</h2>
         <p>Thanks for walking with the procession. If you have something people should do together, I’d like to hear about it.</p>
@@ -135,8 +137,8 @@ function Footer() {
         className="nap"
         src="./art/s-cat.webp"
         alt=""
-        animate={{ scaleY: [1, 1.025, 1] }}
-        transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+        animate={{ scaleY: seen ? [1, 1.025, 1] : 1 }}
+        transition={seen ? { duration: 3.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
       />
       <div className="credits">
         <p>

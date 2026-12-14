@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -24,6 +25,9 @@ const marchers = [
 export function Parade() {
   const still = useReducedMotion()
   const set = useRef<HTMLDivElement>(null)
+  const parade = useRef<HTMLDivElement>(null)
+  // Rests while it is off screen, so it takes nothing from the rest of the page.
+  const seen = useInView(parade)
   const x = useMotionValue(0)
   const { scrollY } = useScroll()
   const push = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 300 })
@@ -39,7 +43,7 @@ export function Parade() {
   // Marches on its own, hurries when the page is scrolled, freezes for the cat.
   useAnimationFrame((_, dt) => {
     const w = set.current?.offsetWidth
-    if (!w || still) return
+    if (!w || still || !seen) return
     pace.current += ((scared ? 0 : 1) - pace.current) * Math.min(1, dt / 120)
     const speed = (46 + Math.min(Math.abs(push.get()) * 0.25, 420)) * pace.current
     const next = x.get() + (speed * Math.min(dt, 50)) / 1000
@@ -50,7 +54,7 @@ export function Parade() {
   }, [x])
 
   return (
-    <div className="parade">
+    <div className="parade" ref={parade}>
       <motion.div className="march" style={{ x }} aria-hidden="true">
         {[0, 1, 2].map((copy) => (
           <div className="set" key={copy} ref={copy ? undefined : set}>
@@ -62,14 +66,16 @@ export function Parade() {
                 draggable={false}
                 style={{ height: `calc(var(--ph) * ${m.h})`, aspectRatio: m.r }}
                 animate={
-                  still
-                    ? {}
+                  still || !seen
+                    ? { y: 0, rotate: 0 }
                     : scared
                       ? { y: [0, -26, 0], rotate: [0, -5, 4, -3, 2, 0] }
                       : { y: [0, -9, 0, -9, 0], rotate: [-1.6, 0, 1.6, 0, -1.6] }
                 }
                 transition={
-                  scared
+                  !seen
+                    ? { duration: 0 }
+                    : scared
                     ? { duration: 0.5, delay: (marchers.length - i) * 0.04 }
                     : { duration: 1.3, repeat: Infinity, ease: 'easeInOut', delay: i * -0.37 }
                 }
@@ -92,8 +98,8 @@ export function Parade() {
           alt="A striped cat waiting for the wedding procession"
           draggable={false}
           animate={
-            still
-              ? {}
+            still || !seen
+              ? { scaleY: 1 }
               : scared
                 ? { x: [0, -46, -40, 0], rotate: [0, -9, -7, 0], scale: [1, 1.1, 1.08, 1] }
                 : { scaleY: [1, 1.022, 1] }
