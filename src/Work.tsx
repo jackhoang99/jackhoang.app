@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { motion, useInView, useReducedMotion } from 'motion/react'
+import { animate, AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { projects } from './projects'
 import type { Project } from './projects'
 
@@ -55,6 +55,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
       className="open"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.15 } }}
+      exit={{ opacity: 0, transition: { duration: 0.22 } }}
     >
       <div className="stand">
         <div className="stage">
@@ -160,15 +161,60 @@ export function Wall() {
   const go = useInView(ref, { amount: 0.35, once: true })
   const [open, setOpen] = useState(0)
   const [chosen, setChosen] = useState(false)
+  const still = useReducedMotion()
+  // Where everything was on screen when a panel was tapped, so it can glide from there.
+  const before = useRef<{ heights: number[]; top: number } | null>(null)
+  const stop = useRef<() => void>(undefined)
+
   const pick = (i: number) => {
+    const panels = [...ref.current!.children] as HTMLElement[]
+    before.current = { heights: panels.map((p) => p.offsetHeight), top: panels[i].getBoundingClientRect().top }
     setOpen(i)
     setChosen(true)
   }
-  // Stacked on small screens, opening a panel moves it, so bring its top back into view.
+
+  // Stacked on small screens, the old panel folds shut while the new one unfolds and glides to the top.
   useLayoutEffect(() => {
-    if (chosen && matchMedia('(max-width: 980px)').matches)
-      ref.current?.children[open].scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [open, chosen])
+    const was = before.current
+    before.current = null
+    if (!was || !matchMedia('(max-width: 980px)').matches) return
+    stop.current?.()
+    const panels = [...ref.current!.children] as HTMLElement[]
+    const heights = panels.map((p, i) => p.querySelector<HTMLElement>(i === open ? '.open' : '.strip')!.offsetHeight)
+    let follow = true
+    const letGo = () => void (follow = false)
+    const step = (t: number) => {
+      panels.forEach((p, i) => (p.style.height = `${was.heights[i] + (heights[i] - was.heights[i]) * t}px`))
+      // Keeps the tapped panel moving in a straight line, whatever folds above it.
+      if (follow) scrollBy({ top: panels[open].getBoundingClientRect().top - was.top * (1 - t), behavior: 'instant' })
+    }
+    const done = () => {
+      panels.forEach((p) => (p.style.height = ''))
+      removeEventListener('touchstart', letGo)
+      removeEventListener('wheel', letGo)
+    }
+    // Touching the page takes the scroll back.
+    addEventListener('touchstart', letGo, { passive: true })
+    addEventListener('wheel', letGo, { passive: true })
+    step(0)
+    const run = animate(0, 1, { duration: still ? 0 : 0.65, ease: [0.3, 0.9, 0.25, 1], onUpdate: step, onComplete: done })
+    stop.current = () => {
+      run.stop()
+      done()
+    }
+  }, [open, still])
+  useEffect(() => () => stop.current?.(), [])
+
+  // Fetch the other prints early, so a panel never opens onto empty paper.
+  useEffect(() => {
+    if (!go) return
+    const id = setTimeout(() => {
+      for (const j of projects)
+        for (const src of [...j.inks.map((k) => `${j.id}-${k.id}`), ...j.shots.map((_, n) => `r-${j.id}-${n + 1}`)])
+          new Image().src = `./art/${src}.webp`
+    }, 1200)
+    return () => clearTimeout(id)
+  }, [go])
 
   return (
     <div className="wall" ref={ref}>
@@ -179,6 +225,7 @@ export function Wall() {
           className={`panel${i === open ? ' on' : ''}`}
           style={{ '--g': j.ground, '--i': j.ink, '--r': j.print.ratio, '--sr': j.shotRatio ?? 1.6 } as CSSProperties}
         >
+          <AnimatePresence initial={false}>
             {i === open ? (
               <Open key="open" project={j} go={go} focus={chosen} />
             ) : (
@@ -191,6 +238,7 @@ export function Wall() {
                 onClick={() => pick(i)}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, transition: { duration: 0.3, delay: 0.25 } }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
               >
                 <span className="art">
                   <picture>
@@ -201,6 +249,7 @@ export function Wall() {
                 <b>{j.title}</b>
               </motion.button>
             )}
+          </AnimatePresence>
         </section>
       ))}
     </div>

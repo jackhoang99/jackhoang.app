@@ -129,7 +129,7 @@ function Footer() {
       <div className="bye">
         <h2 lang="vi">Cảm ơn!</h2>
         <p>Thanks for walking with the procession. If you have something people should do together, I’d like to hear about it.</p>
-        <a className="btn" href={github}>Find me on GitHub</a>
+        <a className="btn" href={linkedin}>Find me on LinkedIn</a>
       </div>
       <motion.img
         className="nap"

@@ -131,9 +131,12 @@ footer { --g: var(--red); --i: #fff6e6; position: relative; background: var(--g)
   .bye { padding-top: 170px; }
   .credits { flex-direction: column; align-items: flex-start; }
 }
+@media (max-width: 640px) { .cat { display: none; } }
 @media (max-width: 980px) {
-  .wall { display: block; height: auto; }
-  .panel, .panel.on { width: 100%; height: auto; transition: none; }
+  .wall { display: block; height: auto; overflow-anchor: none; }
+  /* Both faces of a panel share one cell while they swap, and Work.tsx animates the height. */
+  .panel, .panel.on { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; width: 100%; height: auto; transition: none; }
+  .panel > * { grid-area: 1 / 1; }
   .strip { position: relative; inset: auto; flex-direction: row; width: 100%; height: 76px; }
   .strip .art { flex: 0 0 38%; }
   .strip img { object-position: 50% 35%; }
