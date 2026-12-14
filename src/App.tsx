@@ -31,8 +31,8 @@ function Hero({ go }: { go: boolean }) {
         <a href={linkedin}>LinkedIn</a>
       </nav>
       <motion.div className="hello" style={still ? undefined : { y: text }}>
-        <h1 lang="vi" aria-label="Xin chào, mình là Jack.">
-          {['Xin chào,', 'mình là Jack.'].map((line, i) => (
+        <h1 lang="vi" aria-label="Xin chào.">
+          {['Xin chào.'].map((line, i) => (
             <span className="line" key={line} aria-hidden="true">
               <motion.span
                 initial={{ y: '70%', rotate: 5 }}

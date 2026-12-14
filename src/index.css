@@ -42,7 +42,7 @@ p { margin: 0; text-wrap: pretty; }
   .hero nav a:first-child { flex-basis: 100%; font-size: 20px; }
 }
 .hello { position: relative; z-index: 2; padding: clamp(8px, 3svh, 40px) var(--gut) 0; }
-h1 { font-size: clamp(46px, min(10.2vw, 17svh), 168px); font-weight: 900; line-height: 1.04; letter-spacing: -.01em; }
+h1 { font-size: clamp(72px, min(15vw, 26svh), 250px); font-weight: 900; line-height: 1.04; letter-spacing: -.01em; }
 .line, .line span { display: block; transform-origin: 0 100%; }
 .hello p { max-width: 31em; margin-top: 16px; font-size: clamp(17px, 1.45vw, 21px); font-weight: 600; line-height: 1.45; }
 .sun { position: absolute; right: 6vw; bottom: 20%; width: min(62vh, 60vw); aspect-ratio: 1; }
