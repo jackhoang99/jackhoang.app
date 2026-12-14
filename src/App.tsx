@@ -5,6 +5,7 @@ import { Parade } from './Parade'
 import { Wall } from './Work'
 
 const github = 'https://github.com/jackhoang99'
+const linkedin = 'https://www.linkedin.com/in/jackhoang99/'
 
 function Hero({ go }: { go: boolean }) {
   const ref = useRef<HTMLElement>(null)
@@ -27,6 +28,7 @@ function Hero({ go }: { go: boolean }) {
         <a href="#work">Work</a>
         <a href="#about">About</a>
         <a href={github}>GitHub</a>
+        <a href={linkedin}>LinkedIn</a>
       </nav>
       <motion.div className="hello" style={still ? undefined : { y: text }}>
         <h1 lang="vi" aria-label="Xin chào, mình là Jack.">
