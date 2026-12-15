@@ -1,4 +1,4 @@
-# Jack Hoang’s portfolio
+# Jack’s portfolio
 
 **[jackhoang.app](https://jackhoang.app)**
 
