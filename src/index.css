@@ -107,6 +107,7 @@ h1 { font-size: clamp(72px, min(15vw, 26svh), 250px); font-weight: 900; line-hei
 .pots [aria-pressed=false] i { transform: scale(.5); }
 
 .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 5vw; align-items: center; padding: clamp(64px, 9vw, 130px) var(--gut); background: var(--paper); overflow: hidden; }
+.words { position: relative; z-index: 1; }
 .words > p { margin-top: 20px; max-width: 36em; }
 dl { margin: 30px 0 0; }
 dl div { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 12px; padding: 11px 0; border-top: 2px solid var(--ink); }

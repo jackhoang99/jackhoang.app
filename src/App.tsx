@@ -78,7 +78,7 @@ function About() {
   const still = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const p = useSpring(scrollYProgress, { stiffness: 90, damping: 24 })
-  const x = useTransform(p, [0.05, 0.5, 0.95], ['70%', '0%', '-60%'])
+  const x = useTransform(p, [0.05, 0.5, 0.95], ['70%', '0%', '-8%'])
   const y = useTransform(p, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], [0, -34, 0, -34, 0, -34, 0, -34])
   const rotate = useTransform(p, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], [2, -3, 2, -3, 0, -3, 2, -3])
   return (
@@ -102,6 +102,7 @@ function About() {
       <figure>
         <motion.img
           src="./art/s-giong.webp"
+          loading="lazy"
           alt="Thánh Gióng riding his iron horse and swinging bamboo"
           style={still ? undefined : { x, y, rotate }}
           draggable={false}
@@ -137,6 +138,7 @@ function Footer() {
         className="nap"
         src="./art/s-cat.webp"
         alt=""
+        loading="lazy"
         animate={{ scaleY: seen ? [1, 1.025, 1] : 1 }}
         transition={seen ? { duration: 3.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
       />

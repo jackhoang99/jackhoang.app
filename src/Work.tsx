@@ -74,7 +74,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
             <div className="sheet front" role="img" aria-label={j.print.alt} aria-hidden={real}>
               <div className="inks">
                 {/* faint key lines, so the subject reads before the blocks land */}
-                <img className="ghost" src={`${art}/${j.id}-black.webp`} alt="" draggable={false} />
+                <img className="ghost" src={`${art}/${j.id}-black.webp`} alt="" draggable={false} fetchPriority="low" />
                 {j.inks.map((k, i) => (
                   <motion.div
                     className="block"
@@ -87,6 +87,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
                       src={`${art}/${j.id}-${k.id}.webp`}
                       alt=""
                       draggable={false}
+                      fetchPriority="low"
                       initial={false}
                       animate={up.includes(k.id) ? { opacity: 0, scale: 1.12, y: -40 } : { opacity: 1, scale: 1, y: 0 }}
                       transition={{ type: 'spring', stiffness: 260, damping: 24 }}
@@ -103,6 +104,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
                     src={`${art}/r-${j.id}-${i + 1}.webp`}
                     alt={i === shot ? `Screenshot of ${j.title}: ${s}` : ''}
                     draggable={false}
+                    fetchPriority="low"
                     initial={false}
                     animate={{ x: `${(i - shot) * 100}%` }}
                     transition={still ? { duration: 0 } : { type: 'spring', stiffness: 170, damping: 25 }}
@@ -131,7 +133,7 @@ function Open({ project: j, go, focus }: { project: Project; go: boolean; focus:
                 aria-pressed={shot === n}
                 onClick={() => setShot(n)}
               >
-                <img src={`${art}/r-${j.id}-${n + 1}.webp`} alt="" draggable={false} />
+                <img src={`${art}/r-${j.id}-${n + 1}.webp`} alt="" draggable={false} fetchPriority="low" />
               </button>
             ))}
           </div>
@@ -268,7 +270,7 @@ export function Wall() {
                 <span className="art">
                   <picture>
                     <source media="(max-width: 980px)" srcSet={`./art/t-${j.id}.webp`} />
-                    <img src={`./art/p-${j.id}.webp`} alt="" draggable={false} />
+                    <img src={`./art/p-${j.id}.webp`} alt="" draggable={false} fetchPriority="low" />
                   </picture>
                 </span>
                 <b>{j.title}</b>

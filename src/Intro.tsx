@@ -7,6 +7,8 @@ const blocks = [
   { id: 'black', x: 0, r: -3 },
 ]
 const lift = [0.76, 0, 0.24, 1] as const
+// Phones get a smaller copy; index.html starts fetching the right one before the code runs.
+const art = matchMedia('(max-width: 640px)').matches ? './art/m' : './art'
 
 /** Opening: three blocks stamp the rooster print, then the sheet is peeled off the page. */
 export function Intro({ onDone }: { onDone: () => void }) {
@@ -19,7 +21,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     const ready = Promise.all(
       blocks.map((b) => {
         const im = new Image()
-        im.src = `./art/hens-${b.id}.webp`
+        im.src = `${art}/hens-${b.id}.webp`
         return im.decode().catch(() => {})
       }),
     )
@@ -59,7 +61,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
             step > i ? (
               <motion.img
                 key={b.id}
-                src={`./art/hens-${b.id}.webp`}
+                src={`${art}/hens-${b.id}.webp`}
                 alt=""
                 draggable={false}
                 initial={step === i + 1 ? { scale: 1.5, x: b.x, rotate: b.r, opacity: 0 } : false}

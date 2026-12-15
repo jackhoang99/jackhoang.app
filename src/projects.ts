@@ -98,7 +98,12 @@ export const projects: Project[] = [
       ratio: 1300 / 849,
       alt: 'Folk print of mice carrying a bride in a palanquin while others bring gifts to a large cat',
     },
-    shots: ['Start a room or join one', 'Watch and chat together'],
+    shots: [
+      'Start a room or join one',
+      'Watch and chat together',
+      'Turn on your camera and call',
+      'Sync any other site with the extension',
+    ],
     inks: [
       { id: 'yellow', name: 'Yellow', hex: '#d6a431' },
       { id: 'red', name: 'Red', hex: '#8f2f20' },
